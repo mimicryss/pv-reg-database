@@ -138,10 +138,14 @@ kbd{font-family:var(--mono);border:1px solid var(--line);padding:0 5px;font-size
   <span><kbd>/</kbd> 检索 · <kbd>Esc</kbd> 清除</span>
 </footer>
 
-<script src="data.js"></script>
+<script src="data1.js"></script>
+<script src="data2.js"></script>
+<script src="data3.js"></script>
+<script src="data4.js"></script>
 <script>
 (function(){
 "use strict";
+var REGS = [].concat(REGS_1, REGS_2, REGS_3, REGS_4);
 var REGION_NAME = {CN:'中国', US:'美国', EU:'欧盟'};
 var PV_RE = /(药物警戒|不良反应|不良事件|安全性(监测|信息|更新|报告|信号|数据)?|个例|定期获益|获益-风险|风险管理计划|信号(检测|管理)?|上市后(安全性|监测)|药品安全|pharmacovigilance|adverse|safety\s*(report|signal|data|update|monitoring)|psur|pbrer|dsur|rmp|risk management plan|signal|gvp|ich e2|post-?market|postauthori[sz]ation|expedited|ic sr|periodic)/i;
 var DEAD_RE = /【(失效|废止)】|（(失效|废止)）|\((失效|废止)\)|已(失效|废止)/;
