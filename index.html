@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PV 法规数据库 · 泰诺麦博生物 药物警戒部</title>
+<style>
+:root{
+  --bg:#FAF7F1; --bg-alt:#F6F1EA; --ink:#210C02; --accent:#C42121;
+  --line:#E5E2DA; --muted:#7B6556; --mono:'Cascadia Mono','JetBrains Mono',Consolas,'Courier New',monospace;
+  --sans:'Microsoft YaHei','PingFang SC','Hiragino Sans GB',sans-serif;
+  --num:'Bahnschrift','DIN Alternate','Arial Narrow',var(--sans);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+::selection{background:rgba(196,33,33,.18)}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--line);border:2px solid var(--bg);border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+/* ---------- header ---------- */
+header.site{border-bottom:2px solid var(--ink);padding:28px 32px 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.dept{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.dept b{color:var(--ink)}
+h1{font-family:var(--num);font-weight:700;font-size:clamp(30px,4.2vw,52px);line-height:1;letter-spacing:-.01em;margin-top:8px}
+h1 .accent{color:var(--accent)}
+.stats{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right;line-height:2}
+.stats .br{color:var(--ink)}
+.stats .val{color:var(--accent)}
+
+/* ---------- sticky toolbar ---------- */
+.toolbar{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--ink);padding:12px 32px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.search{flex:1;min-width:220px;position:relative}
+.search input{width:100%;background:var(--bg-alt);border:1px solid var(--line);border-radius:0;padding:9px 12px 9px 34px;font-family:var(--mono);font-size:13px;color:var(--ink);outline:none}
+.search input:focus{border-color:var(--accent)}
+.search input::placeholder{color:var(--muted)}
+.search::before{content:"⌕";position:absolute;left:11px;top:8px;font-family:var(--mono);color:var(--accent);font-size:15px}
+.tgl{font-family:var(--mono);font-size:12px;cursor:pointer;user-select:none;white-space:nowrap;color:var(--muted);padding:6px 2px}
+.tgl .br{color:var(--ink)}
+.tgl .mk{color:var(--accent);font-weight:700}
+.tgl:hover{color:var(--ink)}
+.tgl.on .lbl{color:var(--ink)}
+.tgl.on .lbl b{color:var(--accent);font-weight:700}
+.sep{width:1px;height:18px;background:var(--line)}
+.count{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.count b{color:var(--accent);font-weight:700}
+.export{font-family:var(--mono);font-size:12px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:7px 14px;cursor:pointer;white-space:nowrap}
+.export:hover{background:var(--accent);border-color:var(--accent)}
+
+/* ---------- layout ---------- */
+.wrap{display:grid;grid-template-columns:190px 1fr;align-items:start}
+.rail{position:sticky;top:64px;border-right:1px solid var(--line);padding:18px 0;max-height:calc(100vh - 64px);overflow-y:auto}
+.rail h3{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--muted);padding:0 20px 10px;text-transform:uppercase}
+.yr{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;padding:5px 20px;cursor:pointer;color:var(--muted);border-left:2px solid transparent}
+.yr:hover{color:var(--ink);background:var(--bg-alt)}
+.yr.on{color:var(--accent);border-left-color:var(--accent);background:var(--bg-alt)}
+.yr .n{color:var(--muted)}
+.yr.on .n{color:var(--accent)}
+main{padding:0 0 120px}
+
+/* ---------- year groups ---------- */
+.yhead{display:flex;align-items:baseline;gap:18px;padding:34px 32px 8px;border-bottom:2px solid var(--ink)}
+.yhead .big{font-family:var(--num);font-weight:700;font-size:clamp(44px,5.6vw,84px);line-height:.9;letter-spacing:-.02em}
+.yhead .big.undated{font-size:clamp(24px,3vw,40px);color:var(--muted)}
+.yhead .yc{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.yhead .yc b{color:var(--accent)}
+
+/* ---------- rows ---------- */
+.row{display:grid;grid-template-columns:96px 52px 1fr auto;gap:14px;align-items:baseline;padding:9px 32px;border-bottom:1px solid var(--line);transition:background .12s}
+a.row:hover, .row.hover:hover{background:var(--bg-alt)}
+a.row:hover .t{color:var(--accent)}
+.row .d{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.row .d.none{color:var(--line)}
+.row .rg{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.row .rg .br{color:var(--ink)}
+.row .rg .v{color:var(--accent)}
+.row .t{font-size:14px;line-height:1.5}
+.row .t mark{background:none;color:var(--accent);font-weight:700;border-bottom:1px solid var(--accent)}
+.row .meta{display:flex;gap:10px;align-items:baseline;font-family:var(--mono);font-size:11px;white-space:nowrap}
+.tagpv{color:var(--accent)}
+.tagdead{color:var(--muted);text-decoration:line-through}
+.lnk{color:var(--muted);position:relative}
+a.row:hover .lnk{color:var(--accent)}
+.lnk.none{color:var(--line)}
+a.row .lnk::after{content:attr(data-origin);position:absolute;right:0;top:calc(100% + 6px);background:var(--ink);color:var(--bg);font-size:10px;padding:4px 8px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:10;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+a.row:hover .lnk[data-origin]::after{opacity:1}
+.empty{padding:80px 32px;font-family:var(--mono);color:var(--muted);font-size:13px}
+.empty b{color:var(--accent)}
+
+footer{border-top:1px solid var(--line);padding:20px 32px;font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+kbd{font-family:var(--mono);border:1px solid var(--line);padding:0 5px;font-size:10px;background:var(--bg-alt)}
+
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr}
+  .rail{position:static;display:flex;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line);max-height:none;padding:10px 16px;gap:2px}
+  .rail h3{display:none}
+  .yr{border-left:none;border-bottom:2px solid transparent;white-space:nowrap;padding:5px 10px}
+  .yr.on{border-bottom-color:var(--accent)}
+  header.site,.toolbar,.row,.yhead,footer{padding-left:16px;padding-right:16px}
+  .row{grid-template-columns:82px 46px 1fr auto;gap:8px}
+  .stats{text-align:left}
+}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div>
+    <div class="dept">泰诺麦博生物 <b>·</b> 药物警戒部 <b>·</b> Pharmacovigilance</div>
+    <h1>PV <span class="accent">法规数据库</span></h1>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="toolbar" id="toolbar">
+  <div class="search"><input id="q" type="text" placeholder="检索标题关键词，空格分隔多个词…（按 / 聚焦）" autocomplete="off"></div>
+  <span class="tgl on" data-region="CN"><span class="br">[</span><span class="mk">✔</span><span class="br">]</span> <span class="lbl"><b>中国</b></span></span>
+  <span class="tgl on" data-region="US"><span class="br">[</span><span class="mk">✔</span><span class="br">]</span> <span class="lbl"><b>美国</b></span></span>
+  <span class="tgl on" data-region="EU"><span class="br">[</span><span class="mk">✔</span><span class="br">]</span> <span class="lbl"><b>欧盟</b></span></span>
+  <span class="sep"></span>
+  <span class="tgl" id="pvOnly"><span class="br">[</span><span class="mk">&nbsp;</span><span class="br">]</span> <span class="lbl">仅PV相关</span></span>
+  <span class="sep"></span>
+  <span class="tgl" id="sortTgl"><span class="br">[</span><span class="mk">↓</span><span class="br">]</span> <span class="lbl">最新优先</span></span>
+  <span class="count" id="count"></span>
+  <button class="export" id="export">导出 CSV ↓</button>
+</div>
+
+<div class="wrap">
+  <nav class="rail" id="rail"><h3>年份 YEAR</h3></nav>
+  <main id="main"></main>
+</div>
+
+<footer>
+  <span>数据来源：PV Regulation List（药物警戒部维护）· 本地离线运行，不联网</span>
+  <span><kbd>/</kbd> 检索 · <kbd>Esc</kbd> 清除</span>
+</footer>
+
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+var REGION_NAME = {CN:'中国', US:'美国', EU:'欧盟'};
+var PV_RE = /(药物警戒|不良反应|不良事件|安全性(监测|信息|更新|报告|信号|数据)?|个例|定期获益|获益-风险|风险管理计划|信号(检测|管理)?|上市后(安全性|监测)|药品安全|pharmacovigilance|adverse|safety\s*(report|signal|data|update|monitoring)|psur|pbrer|dsur|rmp|risk management plan|signal|gvp|ich e2|post-?market|postauthori[sz]ation|expedited|ic sr|periodic)/i;
+var DEAD_RE = /【(失效|废止)】|（(失效|废止)）|\((失效|废止)\)|已(失效|废止)/;
+
+/* enrich */
+REGS.forEach(function(it){
+  it.pv = PV_RE.test(it.t);
+  it.dead = DEAD_RE.test(it.t);
+  if (it.d && /^\d{8}$/.test(it.d)) {
+    it.y = it.d.slice(0,4);
+    it.ds = it.d.slice(4,6) === '00' ? it.y + '-' + it.d.slice(4,6)
+           : it.y + '-' + it.d.slice(4,6) + '-' + it.d.slice(6,8);
+    it.sortKey = it.d.replace(/00$/, '01');
+  } else if (it.d && /^\d{6}$/.test(it.d)) {
+    it.y = it.d.slice(0,4); it.ds = it.y + '-' + it.d.slice(4,6); it.sortKey = it.d + '01';
+  } else { it.y = null; it.ds = null; it.sortKey = '00000000'; }
+  it.host = null;
+  if (it.l) { var m = it.l.match(/^https?:\/\/([^\/]+)/); if (m) it.host = m[1]; }
+});
+
+/* stats */
+var maxD = REGS.reduce(function(a,b){ return b.sortKey > a ? b.sortKey : a; }, '');
+var statsEl = document.getElementById('stats');
+statsEl.innerHTML =
+  '收录 <span class="br">[</span><span class="val">' + REGS.length + '</span><span class="br">]</span> 条 · ' +
+  '中国 <span class="br">[</span><span class="val">' + REGS.filter(function(i){return i.r==='CN'}).length + '</span><span class="br">]</span> · ' +
+  '美国 <span class="br">[</span><span class="val">' + REGS.filter(function(i){return i.r==='US'}).length + '</span><span class="br">]</span> · ' +
+  '欧盟 <span class="br">[</span><span class="val">' + REGS.filter(function(i){return i.r==='EU'}).length + '</span><span class="br">]</span><br>' +
+  '数据截至 <span class="br">[</span><span class="val">' + maxD.slice(0,4) + '-' + maxD.slice(4,6) + '</span><span class="br">]</span> · ' +
+  'PV 直接相关 <span class="br">[</span><span class="val">' + REGS.filter(function(i){return i.pv}).length + '</span><span class="br">]</span>';
+
+/* state */
+var state = { q:'', regions:{CN:true,US:true,EU:true}, pvOnly:false, desc:true, year:null };
+
+var qEl = document.getElementById('q'),
+    mainEl = document.getElementById('main'),
+    railEl = document.getElementById('rail'),
+    countEl = document.getElementById('count');
+
+function esc(s){ return s.replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+function filtered(){
+  var terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+  return REGS.filter(function(it){
+    if (!state.regions[it.r]) return false;
+    if (state.pvOnly && !it.pv) return false;
+    if (state.year && it.y !== state.year) return false;
+    if (terms.length) {
+      var hay = it.t.toLowerCase();
+      for (var i=0;i<terms.length;i++) if (hay.indexOf(terms[i]) < 0) return false;
+    }
+    return true;
+  }).sort(function(a,b){
+    if (a.sortKey === b.sortKey) return a.t.localeCompare(b.t, 'zh');
+    return state.desc ? (a.sortKey < b.sortKey ? 1 : -1) : (a.sortKey > b.sortKey ? 1 : -1);
+  });
+}
+
+function highlight(title){
+  var terms = state.q.split(/\s+/).filter(Boolean).map(function(t){ return t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); });
+  var h = esc(title);
+  if (terms.length) {
+    try { h = h.replace(new RegExp('(' + terms.join('|') + ')', 'gi'), '<mark>$1</mark>'); } catch(e){}
+  }
+  return h;
+}
+
+function renderRail(){
+  var byYear = {};
+  REGS.forEach(function(it){ var k = it.y || '∅'; byYear[k] = (byYear[k]||0)+1; });
+  var years = Object.keys(byYear).sort().reverse();
+  var html = '<h3>年份 YEAR</h3>';
+  years.forEach(function(y){
+    html += '<div class="yr' + (state.year===y?' on':'') + '" data-y="' + y + '"><span>' + y + '</span><span class="br">[</span><span class="n">' + byYear[y] + '</span><span class="br">]</span></div>';
+  });
+  railEl.innerHTML = html;
+}
+
+function render(){
+  renderRail();
+  var list = filtered();
+  countEl.innerHTML = '命中 <b>' + list.length + '</b> / ' + REGS.length;
+  if (!list.length) {
+    mainEl.innerHTML = '<div class="empty">无匹配条目 <b>∅</b> —— 试试减少关键词或放宽筛选条件</div>';
+    return;
+  }
+  var html = '', curY = null;
+  list.forEach(function(it){
+    var g = it.y || 'undated';
+    if (g !== curY) {
+      curY = g;
+      var groupCount = list.filter(function(x){ return (x.y||'undated') === g; }).length;
+      html += '<div class="yhead"><span class="big' + (g==='undated'?' undated':'') + '">' + (g==='undated'?'日期待考':g) + '</span>' +
+              '<span class="yc"><b>[</b> ' + groupCount + ' 条 <b>]</b></span></div>';
+    }
+    var meta = '';
+    if (it.pv) meta += '<span class="tagpv">[PV]</span>';
+    if (it.dead) meta += '<span class="tagdead">[失效]</span>';
+    if (it.l) {
+      html += '<a class="row" href="' + esc(it.l) + '" target="_blank" rel="noopener">' +
+        '<span class="d">' + (it.ds || '∅') + '</span>' +
+        '<span class="rg"><span class="br">[</span><span class="v">' + it.r + '</span><span class="br">]</span></span>' +
+        '<span class="t">' + highlight(it.t) + '</span>' +
+        '<span class="meta">' + meta + '<span class="lnk" data-origin="' + esc(it.host||'') + '">↗</span></span></a>';
+    } else {
+      html += '<div class="row hover">' +
+        '<span class="d' + (it.ds?'':' none') + '">' + (it.ds || '∅') + '</span>' +
+        '<span class="rg"><span class="br">[</span><span class="v">' + it.r + '</span><span class="br">]</span></span>' +
+        '<span class="t">' + highlight(it.t) + '</span>' +
+        '<span class="meta">' + meta + '<span class="lnk none">∅</span></span></div>';
+    }
+  });
+  mainEl.innerHTML = html;
+}
+
+/* events */
+var deb;
+qEl.addEventListener('input', function(){ clearTimeout(deb); deb = setTimeout(function(){ state.q = qEl.value.trim(); render(); }, 120); });
+document.querySelectorAll('.tgl[data-region]').forEach(function(el){
+  el.addEventListener('click', function(){
+    var r = el.getAttribute('data-region');
+    state.regions[r] = !state.regions[r];
+    el.classList.toggle('on', state.regions[r]);
+    el.querySelector('.mk').innerHTML = state.regions[r] ? '✔' : '&nbsp;';
+    render();
+  });
+});
+var pvEl = document.getElementById('pvOnly');
+pvEl.addEventListener('click', function(){
+  state.pvOnly = !state.pvOnly;
+  pvEl.classList.toggle('on', state.pvOnly);
+  pvEl.querySelector('.mk').innerHTML = state.pvOnly ? '✔' : '&nbsp;';
+  render();
+});
+var sortEl = document.getElementById('sortTgl');
+sortEl.addEventListener('click', function(){
+  state.desc = !state.desc;
+  sortEl.querySelector('.mk').textContent = state.desc ? '↓' : '↑';
+  sortEl.querySelector('.lbl').textContent = state.desc ? '最新优先' : '最早优先';
+  render();
+});
+railEl.addEventListener('click', function(e){
+  var el = e.target.closest('.yr'); if (!el) return;
+  var y = el.getAttribute('data-y');
+  state.year = (state.year === y) ? null : (y === '∅' ? null : y);
+  render();
+});
+document.getElementById('export').addEventListener('click', function(){
+  var list = filtered();
+  var rows = [['地区','日期','标题','链接']].concat(list.map(function(it){
+    return [REGION_NAME[it.r], it.ds || '', it.t, it.l || ''];
+  }));
+  var csv = '﻿' + rows.map(function(r){ return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(','); }).join('\r\n');
+  var blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'PV法规数据库_导出_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === '/' && document.activeElement !== qEl) { e.preventDefault(); qEl.focus(); }
+  if (e.key === 'Escape') { qEl.value = ''; state.q = ''; state.year = null; render(); }
+});
+
+render();
+})();
+</script>
+</body>
+</html>
